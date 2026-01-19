@@ -1,0 +1,26 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build web (PWA)",
+			"type": "shell",
+			"command": "npm run build",
+			"args": [],
+			"group": "build"
+		},
+		{
+			"label": "Build Electron (setup)",
+			"type": "shell",
+			"command": "npm run electron:build",
+			"args": [],
+			"group": "build"
+		},
+		{
+			"label": "Build web (PWA)",
+			"type": "shell",
+			"command": "npm run build",
+			"args": [],
+			"group": "build"
+		}
+	]
+}
