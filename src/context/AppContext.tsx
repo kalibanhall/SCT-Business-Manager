@@ -50,6 +50,8 @@ const getInitialState = (): AppState => {
         exchangeRate: 2850,
         exchangeRateUpdatedAt: new Date().toISOString(),
         defaultCurrency: 'USD',
+        taxRate: 16,
+        taxEnabled: true,
       },
     },
     widgetConfig: {

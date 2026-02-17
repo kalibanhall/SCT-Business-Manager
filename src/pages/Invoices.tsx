@@ -72,10 +72,28 @@ export default function Invoices() {
     setFormData({ ...formData, items: newItems });
   };
 
-  const calculateTotal = () => {
+  const calculateSubtotal = () => {
     return formData.items.reduce((sum, item) => {
       return sum + (item.unitPrice * item.quantity);
     }, 0);
+  };
+
+  const getTaxRate = () => {
+    // Les factures proforma n'ont pas de TVA
+    if (formData.type === 'proforma') return 0;
+    // Utiliser le taux TVA des paramètres si activé
+    if (state.settings.financial.taxEnabled) {
+      return state.settings.financial.taxRate;
+    }
+    return 0;
+  };
+
+  const calculateTax = () => {
+    return calculateSubtotal() * (getTaxRate() / 100);
+  };
+
+  const calculateTotal = () => {
+    return calculateSubtotal() + calculateTax();
   };
 
   const handleSubmit = (e: React.FormEvent, isDraft: boolean = false) => {
@@ -100,6 +118,12 @@ export default function Invoices() {
 
     const subtotal = invoiceItems.reduce((sum, item) => sum + item.total, 0);
     
+    // Calculer la TVA selon le type de facture et les paramètres
+    const taxRate = formData.type === 'proforma' ? 0 : 
+      (state.settings.financial.taxEnabled ? state.settings.financial.taxRate : 0);
+    const taxAmount = subtotal * (taxRate / 100);
+    const total = subtotal + taxAmount;
+
     const newInvoice: Invoice = {
       id: uuidv4(),
       number: formData.number,
@@ -110,8 +134,9 @@ export default function Invoices() {
       items: invoiceItems,
       currency: formData.currency,
       subtotal,
-      tax: 0,
-      total: subtotal,
+      taxRate,
+      tax: taxAmount,
+      total,
       notes: formData.notes,
       createdBy: state.currentUser!.id,
       createdByName: state.currentUser!.fullName,
@@ -356,7 +381,14 @@ export default function Invoices() {
             <label className="block text-sm font-medium text-gray-700 mb-1">Type de facture *</label>
             <select
               value={formData.type}
-              onChange={(e) => setFormData({ ...formData, type: e.target.value as InvoiceType })}
+              onChange={(e) => {
+                const newType = e.target.value as InvoiceType;
+                setFormData({ 
+                  ...formData, 
+                  type: newType,
+                  number: generateInvoiceNumber(newType),
+                });
+              }}
               className="select-field w-1/2"
             >
               <option value="normale">Normale</option>
@@ -452,7 +484,20 @@ export default function Invoices() {
             />
           </div>
 
-          <div className="border-t pt-4">
+          <div className="border-t pt-4 space-y-2">
+            <p className="text-right text-sm text-gray-600">
+              Sous-total: {formatCurrency(calculateSubtotal(), formData.currency)}
+            </p>
+            {formData.type !== 'proforma' && state.settings.financial.taxEnabled && (
+              <p className="text-right text-sm text-gray-600">
+                TVA ({state.settings.financial.taxRate}%): {formatCurrency(calculateTax(), formData.currency)}
+              </p>
+            )}
+            {formData.type === 'proforma' && (
+              <p className="text-right text-xs text-amber-600 italic">
+                Les factures proforma sont émises sans TVA
+              </p>
+            )}
             <p className="text-right text-2xl font-bold text-gray-900">
               Total: {formatCurrency(calculateTotal(), formData.currency)}
             </p>
@@ -565,6 +610,22 @@ export default function Invoices() {
                       ))}
                     </tbody>
                     <tfoot className="bg-gray-50">
+                      {previewInvoice.taxRate > 0 && (
+                        <>
+                          <tr>
+                            <td colSpan={3} className="p-3 text-right text-sm text-gray-600">Sous-total</td>
+                            <td className="p-3 text-right text-sm font-medium">
+                              {formatCurrency(previewInvoice.subtotal, previewInvoice.currency)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td colSpan={3} className="p-3 text-right text-sm text-gray-600">TVA ({previewInvoice.taxRate}%)</td>
+                            <td className="p-3 text-right text-sm font-medium">
+                              {formatCurrency(previewInvoice.tax, previewInvoice.currency)}
+                            </td>
+                          </tr>
+                        </>
+                      )}
                       <tr>
                         <td colSpan={3} className="p-3 text-right font-semibold">Total</td>
                         <td className="p-3 text-right text-lg font-bold text-purple-600">

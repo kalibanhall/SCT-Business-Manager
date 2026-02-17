@@ -66,7 +66,8 @@ export interface Invoice {
   items: InvoiceItem[];
   currency: Currency;
   subtotal: number;
-  tax: number;
+  taxRate: number;    // Taux TVA appliqué (ex: 16)
+  tax: number;        // Montant TVA calculé
   total: number;
   notes?: string;
   createdBy: string;
@@ -115,6 +116,8 @@ export interface FinancialSettings {
   exchangeRate: number;
   exchangeRateUpdatedAt: string;
   defaultCurrency: Currency;
+  taxRate: number;       // Taux de TVA en pourcentage (ex: 16 = 16%)
+  taxEnabled: boolean;   // Activer/désactiver la TVA
 }
 
 export interface Settings {

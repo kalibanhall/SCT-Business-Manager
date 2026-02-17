@@ -471,6 +471,84 @@ export default function Settings() {
               </div>
             </div>
 
+            {/* TVA Settings */}
+            <div className="bg-gray-50 p-6 rounded-xl">
+              <h4 className="font-semibold text-gray-900 mb-4">🧾 Taxe sur la Valeur Ajoutée (TVA)</h4>
+              <p className="text-sm text-gray-500 mb-4">
+                Configurez le taux de TVA appliqué automatiquement sur les factures normales. Les factures proforma sont émises sans TVA.
+              </p>
+
+              <div className="flex items-center gap-4 mb-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.financial.taxEnabled}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      financial: {
+                        ...formData.financial,
+                        taxEnabled: e.target.checked,
+                      }
+                    })}
+                    className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
+                    disabled={!isEditing}
+                  />
+                  <span className="font-medium text-gray-700">Activer la TVA sur les factures</span>
+                </label>
+              </div>
+
+              {formData.financial.taxEnabled && (
+                <div className="bg-white p-4 rounded-lg border">
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Taux de TVA (%)
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.financial.taxRate}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          financial: {
+                            ...formData.financial,
+                            taxRate: parseFloat(e.target.value) || 0,
+                          }
+                        })}
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        className="input-field w-32"
+                        disabled={!isEditing}
+                      />
+                    </div>
+                    <div className="text-center">
+                      <p className="text-3xl font-bold text-blue-600">{formData.financial.taxRate}%</p>
+                      <p className="text-sm text-gray-500">Taux actuel</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 bg-blue-50 p-3 rounded-lg">
+                    <p className="text-sm text-blue-700">
+                      <strong>Exemple :</strong> Pour un montant de 1 000 USD, la TVA sera de{' '}
+                      <strong>{(1000 * formData.financial.taxRate / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} USD</strong>,
+                      soit un total TTC de{' '}
+                      <strong>{(1000 + 1000 * formData.financial.taxRate / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} USD</strong>
+                    </p>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-2">
+                    ⚠️ La TVA ne s'applique qu'aux factures normales. Les factures proforma sont toujours émises hors taxe.
+                  </p>
+                </div>
+              )}
+
+              {!formData.financial.taxEnabled && (
+                <div className="bg-amber-50 p-3 rounded-lg border border-amber-200">
+                  <p className="text-sm text-amber-700">
+                    La TVA est actuellement désactivée. Toutes les factures seront émises sans TVA.
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Conversion Example */}
             <div className="bg-blue-50 p-6 rounded-xl">
               <h4 className="flex items-center gap-2 font-semibold text-blue-800 mb-4">
@@ -653,7 +731,7 @@ export default function Settings() {
               <h2 className="text-3xl font-bold mb-2">SCT Business Manager</h2>
               <p className="text-white/90 text-lg">Votre Architecte Numérique</p>
               <div className="mt-4 inline-block bg-white/20 px-4 py-2 rounded-full">
-                <span className="font-semibold">Version 2.1.2</span>
+                <span className="font-semibold">Version 2.2.0</span>
               </div>
               <p className="text-white/80 mt-4 max-w-lg mx-auto">
                 Application de gestion d'entreprise complète pour la facturation, la gestion des clients, des produits et le suivi des transactions financières.
@@ -664,7 +742,7 @@ export default function Settings() {
             <div className="grid grid-cols-3 gap-4">
               <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-xl border border-blue-200">
                 <p className="text-blue-600 text-sm font-medium">Version</p>
-                <p className="font-bold text-xl text-blue-900">2.1.2</p>
+                <p className="font-bold text-xl text-blue-900">2.2.0</p>
               </div>
               <div className="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-xl border border-green-200">
                 <p className="text-green-600 text-sm font-medium">Développé par</p>
@@ -732,7 +810,7 @@ export default function Settings() {
                 Made with <span className="text-red-500">❤</span> by Kaliban Hall
               </p>
               <p className="text-xs mt-2 text-gray-400">
-                Version 2.1.2 - Janvier 2026
+                Version 2.2.0 - Février 2026
               </p>
             </div>
           </div>

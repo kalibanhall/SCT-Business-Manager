@@ -89,6 +89,39 @@ export async function generateInvoicePDF(invoice: Invoice, client: Client, setti
   companyY += 10;
   doc.text(`ID National: ${settings.company.idNational}`, companyX, companyY);
 
+  // ========== TITRE DE LA FACTURE ==========
+  const isProforma = invoice.type === 'proforma';
+  const invoiceTitle = isProforma ? 'FACTURE PROFORMA' : 'FACTURE';
+  
+  // Titre centré sous le logo
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(COLORS.blue.r, COLORS.blue.g, COLORS.blue.b);
+  doc.text(invoiceTitle, pageWidth / 2, 170, { align: 'center' });
+  
+  // Ligne décorative sous le titre
+  doc.setDrawColor(COLORS.blue.r, COLORS.blue.g, COLORS.blue.b);
+  doc.setLineWidth(2);
+  const titleWidth = doc.getTextWidth(invoiceTitle);
+  doc.line((pageWidth - titleWidth) / 2 - 10, 176, (pageWidth + titleWidth) / 2 + 10, 176);
+
+  // ========== WATERMARK PROFORMA ==========
+  if (isProforma) {
+    doc.saveGraphicsState();
+    doc.setGState(new (doc as any).GState({ opacity: 0.06 }));
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(80);
+    doc.setTextColor(COLORS.blue.r, COLORS.blue.g, COLORS.blue.b);
+    // Rotation du texte en diagonale
+    const centerX = pageWidth / 2;
+    const centerY = pageHeight / 2;
+    doc.text('PROFORMA', centerX, centerY, { 
+      align: 'center',
+      angle: 45
+    });
+    doc.restoreGraphicsState();
+  }
+
   // ========== INFOS CLIENT (à gauche) ==========
   // Position Y exacte: 841.89 - 530.08 = 311.81 depuis le haut
   const clientX = 56.69;
@@ -120,15 +153,24 @@ export async function generateInvoicePDF(invoice: Invoice, client: Client, setti
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b);
-  // N° facture: Y = 841.89 - 558.43 = 283.46
-  doc.text(`N° ${invoice.number}`, infoX, 283);
-  // Date: Y = 841.89 - 521.58 = 320.31
+  // N° facture avec préfixe approprié
+  const numberLabel = isProforma ? `N° ${invoice.number}` : `N° ${invoice.number}`;
+  doc.text(numberLabel, infoX, 283);
+  // Date
   doc.text(`Date: ${formatDate(invoice.createdAt)}`, infoX, 320);
   
-  // Émis par (en gris): Y = 841.89 - 493.23 = 348.66
+  // Émis par (en gris)
   doc.setFontSize(8);
   doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b);
   doc.text(`Émis par: ${invoice.createdByName}`, infoX, 349);
+  
+  // Indication proforma (validité)
+  if (isProforma) {
+    doc.setFontSize(7);
+    doc.setTextColor(COLORS.blue.r, COLORS.blue.g, COLORS.blue.b);
+    doc.text('Ce document est une facture proforma', infoX, 362);
+    doc.text('et ne constitue pas une facture définitive.', infoX, 372);
+  }
 
   // ========== TABLEAU DES ARTICLES ==========
   // Position du tableau remontée
@@ -246,9 +288,10 @@ export async function generateInvoicePDF(invoice: Invoice, client: Client, setti
   doc.text('Sous-total:', totalsX, totalsY);
   doc.text(`${formatNumber(invoice.subtotal, 2)} ${invoice.currency}`, totalsValueX, totalsY, { align: 'right' });
   
-  // TVA
+  // TVA - utiliser le taux stocké dans la facture
+  const taxRate = invoice.taxRate || 0;
   totalsY += 23;
-  doc.text('TVA (0%):', totalsX, totalsY);
+  doc.text(`TVA (${taxRate}%):`, totalsX, totalsY);
   doc.text(`${formatNumber(invoice.tax, 2)} ${invoice.currency}`, totalsValueX, totalsY, { align: 'right' });
   
   // Ligne de séparation
@@ -269,7 +312,16 @@ export async function generateInvoicePDF(invoice: Invoice, client: Client, setti
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(COLORS.blue.r, COLORS.blue.g, COLORS.blue.b);
-  doc.text('Merci pour votre confiance !', pageWidth / 2, thankY, { align: 'center' });
+  
+  if (isProforma) {
+    doc.text('Ce document est une facture proforma et ne vaut pas facture définitive.', pageWidth / 2, thankY, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b);
+    doc.text('La facture définitive sera émise après confirmation de la commande.', pageWidth / 2, thankY + 14, { align: 'center' });
+  } else {
+    doc.text('Merci pour votre confiance !', pageWidth / 2, thankY, { align: 'center' });
+  }
 
   // ========== COMPTES BANCAIRES ==========
   let bankY = thankY + 30;
@@ -299,7 +351,8 @@ export async function generateInvoicePDF(invoice: Invoice, client: Client, setti
   });
 
   // ========== TÉLÉCHARGER ==========
-  doc.save(`Facture_${invoice.number}.pdf`);
+  const filePrefix = isProforma ? 'Proforma' : 'Facture';
+  doc.save(`${filePrefix}_${invoice.number}.pdf`);
 }
 
 // Fonction pour dessiner le logo en texte (fallback si image non disponible)

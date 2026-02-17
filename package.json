@@ -1,6 +1,6 @@
 {
   "name": "sct-business-manager",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "SCT Business Manager - Application de gestion d'entreprise par Source Creative",
   "main": "dist-electron/electron/main.js",
   "author": "Kaliban Hall <contact@sourcecreative.cd>",
